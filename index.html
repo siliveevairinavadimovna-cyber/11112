@@ -1,0 +1,780 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ИИ vs Рекрутер</title>
+    <style>
+        :root {
+            --green: #b2e084;
+            --green-light: #d4eebf;
+            --green-dark: #8bc34a;
+            --light-blue: #f2f4fc;
+            --dark-blue: #00003a;
+            --black: #000000;
+            --white: #ffffff;
+            --shadow: 0 2px 8px rgba(0, 0, 58, 0.12);
+            --shadow-hover: 0 4px 16px rgba(0, 0, 58, 0.22);
+            --radius: 8px;
+        }
+
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--light-blue);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--dark-blue);
+            overflow: hidden;
+        }
+
+        .container {
+            width: 560px;
+            height: 560px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--light-blue);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--dark-blue) 0%, #000060 100%);
+            padding: 12px 16px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -30px;
+            right: -30px;
+            width: 80px;
+            height: 80px;
+            background: var(--green);
+            border-radius: 50%;
+            opacity: 0.1;
+        }
+
+        .header h1 {
+            color: var(--white);
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 4px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 span {
+            color: var(--green);
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 11px;
+            line-height: 1.4;
+            position: relative;
+            z-index: 1;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            flex-shrink: 0;
+            background: var(--light-blue);
+        }
+
+        .toolbar-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 16px;
+            border-radius: 6px;
+            border: 1.5px solid var(--dark-blue);
+            background: var(--white);
+            color: var(--dark-blue);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toolbar-btn:hover {
+            background: var(--dark-blue);
+            color: var(--white);
+        }
+
+        .toolbar-btn.active {
+            background: var(--green);
+            border-color: var(--green);
+            color: var(--dark-blue);
+        }
+
+        .toolbar-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .main {
+            flex: 1;
+            padding: 0 16px 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--dark-blue);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.ai {
+            background: var(--green);
+        }
+
+        .legend-dot.human {
+            background: var(--dark-blue);
+        }
+
+        .view-table {
+            flex: 1;
+            overflow: auto;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            font-size: 11px;
+        }
+
+        .comparison-table thead th {
+            padding: 10px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .comparison-table thead th:first-child {
+            background: var(--green);
+            color: var(--dark-blue);
+            border-right: 1px solid rgba(0,0,58,0.1);
+        }
+
+        .comparison-table thead th:last-child {
+            background: var(--dark-blue);
+            color: var(--white);
+        }
+
+        .comparison-table tbody td {
+            padding: 10px 12px;
+            font-size: 11px;
+            line-height: 1.5;
+            vertical-align: top;
+            background: var(--white);
+            transition: background 0.3s ease;
+        }
+
+        .comparison-table tbody td:first-child {
+            border-right: 1px solid rgba(0,0,58,0.06);
+        }
+
+        .comparison-table tbody tr:not(:last-child) td {
+            border-bottom: 1px solid rgba(0,0,58,0.06);
+        }
+
+        .comparison-table tbody tr:hover td:first-child {
+            background: rgba(178, 224, 132, 0.1);
+        }
+
+        .comparison-table tbody tr:hover td:last-child {
+            background: rgba(0, 0, 58, 0.03);
+        }
+
+        .comparison-table tbody tr td .td-icon {
+            display: inline-block;
+            margin-right: 4px;
+        }
+
+        .view-quiz {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .quiz-progress {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .quiz-progress-step {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(0, 0, 58, 0.1);
+            transition: background 0.5s ease;
+        }
+
+        .quiz-progress-step.completed {
+            background: var(--green);
+        }
+
+        .quiz-progress-step.current {
+            background: var(--dark-blue);
+        }
+
+        .quiz-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .quiz-card.hidden {
+            display: none;
+        }
+
+        .quiz-question-num {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--green-dark);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .quiz-question {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--dark-blue);
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+
+        .quiz-options {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .quiz-option {
+            flex: 1;
+            max-width: 200px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(0,0,58,0.15);
+            background: var(--light-blue);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--dark-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--dark-blue);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .quiz-option .opt-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .quiz-option[data-answer="ai"] .opt-icon {
+            background: rgba(178, 224, 132, 0.25);
+        }
+
+        .quiz-option[data-answer="human"] .opt-icon {
+            background: rgba(0, 0, 58, 0.08);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--green);
+            background: rgba(178, 224, 132, 0.15);
+            animation: correctPulse 0.6s ease;
+        }
+
+        .quiz-option.wrong {
+            border-color: #e74c3c;
+            background: rgba(231, 76, 60, 0.08);
+            animation: shake 0.5s ease;
+        }
+
+        .quiz-option.disabled {
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-4px); }
+            40% { transform: translateX(4px); }
+            60% { transform: translateX(-2px); }
+            80% { transform: translateX(2px); }
+        }
+
+        .quiz-feedback {
+            margin-top: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            min-height: 16px;
+        }
+
+        .quiz-feedback.show {
+            opacity: 1;
+        }
+
+        .quiz-feedback.correct {
+            color: #4a7c1f;
+        }
+
+        .quiz-feedback.wrong {
+            color: #e74c3c;
+        }
+
+        .quiz-next-btn {
+            margin-top: 12px;
+            padding: 8px 20px;
+            background: var(--dark-blue);
+            color: var(--white);
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .quiz-next-btn.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .quiz-next-btn:hover {
+            background: #000060;
+        }
+
+        .quiz-results {
+            text-align: center;
+        }
+
+        .quiz-results h2 {
+            font-size: 18px;
+            color: var(--dark-blue);
+            margin-bottom: 10px;
+        }
+
+        .quiz-results .score-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--green), var(--green-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 12px auto;
+            box-shadow: 0 4px 16px rgba(178, 224, 132, 0.4);
+        }
+
+        .quiz-results .score-circle span {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--dark-blue);
+        }
+
+        .quiz-results p {
+            font-size: 12px;
+            color: var(--dark-blue);
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .quiz-restart-btn {
+            padding: 8px 20px;
+            background: var(--green);
+            color: var(--dark-blue);
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-restart-btn:hover {
+            background: var(--green-dark);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 8px 16px;
+            background: var(--dark-blue);
+            color: rgba(255,255,255,0.5);
+            font-size: 9px;
+            flex-shrink: 0;
+        }
+
+        .footer strong {
+            color: var(--green);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="header">
+        <h1>ИИ <span>vs</span> Специалист в подборе персонала</h1>
+        <p>Разграничение задач между искусственным интеллектом и HR-специалистом</p>
+    </header>
+
+    <div class="toolbar">
+        <button class="toolbar-btn active" onclick="switchView('table')" id="btn-table">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+            Таблица
+        </button>
+        <button class="toolbar-btn" onclick="switchView('quiz')" id="btn-quiz">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 115.12 2.13c-.73.58-1.62 1.07-1.62 2.37"/><circle cx="12.5" cy="17" r="0.5" fill="currentColor"/></svg>
+            Проверь себя
+        </button>
+    </div>
+
+    <main class="main">
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-dot ai"></div>
+                Задачи ИИ
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot human"></div>
+                Задачи специалиста
+            </div>
+        </div>
+
+        <div class="view-table" id="view-table">
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>🤖 Задачи ИИ</th>
+                        <th>👤 Задачи специалиста</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="td-icon">⚡</span> Извлекать и сопоставлять данные: поиск ключевых слов, стаж работы</td>
+                        <td><span class="td-icon">🧠</span> Интерпретировать неочевидные выводы и принимать финальное решение</td>
+                    </tr>
+                    <tr>
+                        <td><span class="td-icon">📊</span> Ранжировать кандидатов по заданным маркерам</td>
+                        <td><span class="td-icon">💬</span> Формулировать коммуникацию об отказе с обоснованием</td>
+                    </tr>
+                    <tr>
+                        <td><span class="td-icon">📅</span> Назначать интервью и отправлять типовые сообщения</td>
+                        <td><span class="td-icon">🤝</span> Оценивать соответствие корпоративной культуре и потенциал роста</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="view-quiz" id="view-quiz">
+            <div class="quiz-progress" id="quiz-progress"></div>
+
+            <div class="quiz-card" id="quiz-card-0">
+                <div class="quiz-question-num">Вопрос 1 из 5</div>
+                <div class="quiz-question">Поиск ключевых слов в резюме — это задача для...</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" data-answer="ai" data-correct="true" onclick="answerQuiz(this, 0)">
+                        <div class="opt-icon">🤖</div>
+                        <span>ИИ</span>
+                    </div>
+                    <div class="quiz-option" data-answer="human" onclick="answerQuiz(this, 0)">
+                        <div class="opt-icon">👤</div>
+                        <span>Специалиста</span>
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-0"></div>
+                <button class="quiz-next-btn" id="next-0" onclick="nextQuiz(1)">Далее →</button>
+            </div>
+
+            <div class="quiz-card hidden" id="quiz-card-1">
+                <div class="quiz-question-num">Вопрос 2 из 5</div>
+                <div class="quiz-question">Кто принимает финальное решение о найме?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" data-answer="ai" onclick="answerQuiz(this, 1)">
+                        <div class="opt-icon">🤖</div>
+                        <span>ИИ</span>
+                    </div>
+                    <div class="quiz-option" data-answer="human" data-correct="true" onclick="answerQuiz(this, 1)">
+                        <div class="opt-icon">👤</div>
+                        <span>Специалист</span>
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-1"></div>
+                <button class="quiz-next-btn" id="next-1" onclick="nextQuiz(2)">Далее →</button>
+            </div>
+
+            <div class="quiz-card hidden" id="quiz-card-2">
+                <div class="quiz-question-num">Вопрос 3 из 5</div>
+                <div class="quiz-question">Коммуникация об отказе — чья ответственность?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" data-answer="ai" onclick="answerQuiz(this, 2)">
+                        <div class="opt-icon">🤖</div>
+                        <span>ИИ</span>
+                    </div>
+                    <div class="quiz-option" data-answer="human" data-correct="true" onclick="answerQuiz(this, 2)">
+                        <div class="opt-icon">👤</div>
+                        <span>Специалиста</span>
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-2"></div>
+                <button class="quiz-next-btn" id="next-2" onclick="nextQuiz(3)">Далее →</button>
+            </div>
+
+            <div class="quiz-card hidden" id="quiz-card-3">
+                <div class="quiz-question-num">Вопрос 4 из 5</div>
+                <div class="quiz-question">Назначение интервью можно передать...</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" data-answer="ai" data-correct="true" onclick="answerQuiz(this, 3)">
+                        <div class="opt-icon">🤖</div>
+                        <span>ИИ</span>
+                    </div>
+                    <div class="quiz-option" data-answer="human" onclick="answerQuiz(this, 3)">
+                        <div class="opt-icon">👤</div>
+                        <span>Только специалисту</span>
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-3"></div>
+                <button class="quiz-next-btn" id="next-3" onclick="nextQuiz(4)">Далее →</button>
+            </div>
+
+            <div class="quiz-card hidden" id="quiz-card-4">
+                <div class="quiz-question-num">Вопрос 5 из 5</div>
+                <div class="quiz-question">Оценка соответствия корпоративной культуре...</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" data-answer="ai" onclick="answerQuiz(this, 4)">
+                        <div class="opt-icon">🤖</div>
+                        <span>ИИ</span>
+                    </div>
+                    <div class="quiz-option" data-answer="human" data-correct="true" onclick="answerQuiz(this, 4)">
+                        <div class="opt-icon">👤</div>
+                        <span>Специалиста</span>
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-4"></div>
+                <button class="quiz-next-btn" id="next-4" onclick="showResults()">Результат →</button>
+            </div>
+
+            <div class="quiz-card hidden" id="quiz-results">
+                <div class="quiz-results">
+                    <h2>🎉 Результат</h2>
+                    <div class="score-circle">
+                        <span id="score-text">0/5</span>
+                    </div>
+                    <p id="score-message"></p>
+                    <button class="quiz-restart-btn" onclick="restartQuiz()">Пройти ещё раз</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <strong>Кадровый Университет</strong> · Разграничение задач ИИ и HR-специалиста
+    </footer>
+</div>
+
+<script>
+    function switchView(view) {
+        document.getElementById('view-table').style.display = view === 'table' ? 'block' : 'none';
+        document.getElementById('view-quiz').style.display = view === 'quiz' ? 'flex' : 'none';
+
+        document.querySelectorAll('.toolbar-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('btn-' + view).classList.add('active');
+
+        if (view === 'quiz') initQuiz();
+    }
+
+    let quizScore = 0;
+    let quizAnswered = [false, false, false, false, false];
+    const totalQuestions = 5;
+
+    const feedbackCorrect = [
+        "Верно! ИИ отлично справляется с извлечением данных.",
+        "Правильно! Финальное решение всегда за человеком.",
+        "Точно! Отказ требует эмпатии и обоснования.",
+        "Верно! Рутинная логистика — задача для автоматизации.",
+        "Правильно! Культуру может оценить только человек."
+    ];
+
+    const feedbackWrong = [
+        "Нет, поиск ключевых слов — задача для ИИ.",
+        "Нет, финальное решение — зона ответственности специалиста.",
+        "Нет, отказ требует участия человека.",
+        "Нет, назначение интервью можно передать ИИ.",
+        "Нет, оценка культуры требует эмоционального интеллекта."
+    ];
+
+    function initQuiz() {
+        const progress = document.getElementById('quiz-progress');
+        progress.innerHTML = '';
+        for (let i = 0; i < totalQuestions; i++) {
+            const step = document.createElement('div');
+            step.className = 'quiz-progress-step' + (i === 0 ? ' current' : '');
+            step.id = 'progress-' + i;
+            progress.appendChild(step);
+        }
+    }
+
+    function answerQuiz(option, index) {
+        if (quizAnswered[index]) return;
+        quizAnswered[index] = true;
+
+        const isCorrect = option.hasAttribute('data-correct');
+        const feedback = document.getElementById('feedback-' + index);
+        const nextBtn = document.getElementById('next-' + index);
+        const options = option.parentElement.querySelectorAll('.quiz-option');
+
+        options.forEach(opt => {
+            if (opt !== option) opt.classList.add('disabled');
+        });
+
+        if (isCorrect) {
+            option.classList.add('correct');
+            feedback.textContent = '✅ ' + feedbackCorrect[index];
+            feedback.className = 'quiz-feedback show correct';
+            quizScore++;
+        } else {
+            option.classList.add('wrong');
+            feedback.textContent = '❌ ' + feedbackWrong[index];
+            feedback.className = 'quiz-feedback show wrong';
+            options.forEach(opt => {
+                if (opt.hasAttribute('data-correct')) {
+                    opt.classList.add('correct');
+                    opt.classList.remove('disabled');
+                }
+            });
+        }
+
+        const progressStep = document.getElementById('progress-' + index);
+        progressStep.classList.remove('current');
+        progressStep.classList.add('completed');
+        if (index + 1 < totalQuestions) {
+            document.getElementById('progress-' + (index + 1)).classList.add('current');
+        }
+
+        nextBtn.classList.add('show');
+    }
+
+    function nextQuiz(nextIndex) {
+        document.querySelectorAll('.quiz-card').forEach(c => c.classList.add('hidden'));
+        document.getElementById('quiz-card-' + nextIndex).classList.remove('hidden');
+    }
+
+    function showResults() {
+        document.querySelectorAll('.quiz-card').forEach(c => c.classList.add('hidden'));
+        const results = document.getElementById('quiz-results');
+        results.classList.remove('hidden');
+
+        document.getElementById('score-text').textContent = quizScore + '/' + totalQuestions;
+
+        const msg = document.getElementById('score-message');
+        if (quizScore === totalQuestions) {
+            msg.textContent = 'Отлично! Вы прекрасно разбираетесь в разделении задач!';
+        } else if (quizScore >= 3) {
+            msg.textContent = 'Хороший результат! Вы на верном пути.';
+        } else {
+            msg.textContent = 'Рекомендуем изучить таблицу и повторить.';
+        }
+    }
+
+    function restartQuiz() {
+        quizScore = 0;
+        quizAnswered = [false, false, false, false, false];
+
+        document.querySelectorAll('.quiz-card').forEach(c => c.classList.add('hidden'));
+        document.getElementById('quiz-card-0').classList.remove('hidden');
+
+        for (let i = 0; i < totalQuestions; i++) {
+            const card = document.getElementById('quiz-card-' + i);
+            card.querySelectorAll('.quiz-option').forEach(opt => {
+                opt.classList.remove('correct', 'wrong', 'disabled');
+            });
+            document.getElementById('feedback-' + i).className = 'quiz-feedback';
+            document.getElementById('feedback-' + i).textContent = '';
+            document.getElementById('next-' + i).classList.remove('show');
+        }
+
+        initQuiz();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initQuiz();
+    });
+</script>
+
+</body>
+</html>
